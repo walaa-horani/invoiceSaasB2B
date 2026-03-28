@@ -1,0 +1,48 @@
+///////////////BACKEND///////
+
+"I am building an accounting app 'BalanceFlow' using Next.js, Clerk, and Convex. I need you to act as the Backend Engineer.
+
+Tasks:
+
+Create a convex/schema.ts with tables for invoices (amount, status, customerId, date), transactions, and customers.
+
+Create convex/invoices.ts with:
+
+A query to fetch invoices.
+
+A mutation to createInvoice.
+
+Critical: Inside the mutation, use ctx.auth.getUserIdentity() to check permissions. Only allow the write if the user has the org:invoices:write permission.
+
+Provide a convex/seed.ts to populate the DB with dummy data.
+
+Use the exact permission keys: org:invoices:read, org:invoices:write, org:transactions:read."
+
+
+
+
+
+
+
+///////////////////FRONTEND///////////////////
+
+
+
+take a look carefully to my all backend and covnex folders and clerk inside my app...
+then:
+
+Design a high-end Accounting Dashboard 'BalanceFlow' using Next.js, Tailwind, and Shadcn UI. I already have a Convex backend set up.
+
+UI Requirements:
+
+Sidebar: Home, Invoices, Transactions, Customers.
+
+Invoice Page: A clean Shadcn Table. Use the useQuery(api.invoices.get) hook to show data.
+
+Conditional UI: Wrap the 'Create Invoice' button in Clerk's <Protect> component. It should only be visible if the user has org:invoices:write.
+
+Forms: Create a 'New Invoice' modal using Shadcn Dialog that calls the useMutation(api.invoices.create) hook.
+
+Role Display: In the Navbar, show if the user is an 'Admin' or 'Member' based on their Clerk Org Role.
+
+Focus on a professional dark-mode aesthetic and smooth transitions

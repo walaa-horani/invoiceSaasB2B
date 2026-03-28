@@ -34,10 +34,26 @@ export default defineSchema({
     description: v.optional(v.string()),
     orgId: v.string(),
     createdBy: v.string(), // Clerk user ID (subject)
+    stripeSessionId: v.optional(v.string()),
   })
     .index("by_org", ["orgId"])
     .index("by_customer", ["customerId"])
-    .index("by_org_and_status", ["orgId", "status"]),
+    .index("by_org_and_status", ["orgId", "status"])
+    .index("by_stripeSessionId", ["stripeSessionId"]),
+
+  emails: defineTable({
+    invoiceId: v.id("invoices"),
+    customerId: v.id("customers"),
+    to: v.string(),
+    subject: v.string(),
+    status: v.union(v.literal("sent"), v.literal("failed")),
+    error: v.optional(v.string()),
+    sentAt: v.number(),
+    sentBy: v.string(),
+    orgId: v.string(),
+  })
+    .index("by_org", ["orgId"])
+    .index("by_invoice", ["invoiceId"]),
 
   transactions: defineTable({
     amount: v.number(),

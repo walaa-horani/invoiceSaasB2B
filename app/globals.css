@@ -83,6 +83,45 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+:root {
+  --clerk-color-primary: #2F3037;
+  --clerk-color-primary-foreground: #FFFFFF;
+  --clerk-color-danger: #EF4444;
+  --clerk-color-success: #22C543;
+  --clerk-color-warning: #F36B16;
+  --clerk-color-neutral: #000000;
+  --clerk-color-foreground: #000000;
+  --clerk-color-muted-foreground: #747686;
+  --clerk-color-background: #FFFFFF;
+  --clerk-color-input: #FFFFFF;
+  --clerk-color-input-foreground: #000000;
+  --clerk-color-ring: #000000;
+  --clerk-color-shimmer: #FFFFFF;
+  --clerk-color-modal-backdrop: #000000;
+  --clerk-border-radius: 0.375rem;
+  --clerk-spacing: 1rem;
+}
+
+.dark {
+  --clerk-color-primary: #253080;
+  --clerk-color-primary-foreground: #FFFFFF;
+  --clerk-color-danger: #EF4444;
+  --clerk-color-success: #22C543;
+  --clerk-color-warning: #F36B16;
+  --clerk-color-neutral: #B0A9A9;
+  --clerk-color-foreground: #FFFFFF;
+  --clerk-color-muted-foreground: #FFFFFF;
+  --clerk-color-background: #1F1E1E;
+  --clerk-color-input: #FFFFFF;
+  --clerk-color-input-foreground: #FFFFFF;
+  --clerk-color-ring: #FFFFFF;
+  --clerk-color-shimmer: #FFFFFF;
+  --clerk-color-modal-backdrop: #FFFFFF;
+  --clerk-border-radius: 0.375rem;
+  --clerk-spacing: 1rem;
+  --clerk-color-shadow: #1433E3;
+}
+
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -121,9 +160,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
   }

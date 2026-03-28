@@ -1,17 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-
-// ---------------------------------------------------------------------------
-// Helper: extract Clerk org permissions from the JWT identity claims.
-// Requires the Clerk JWT template for Convex to include:
-//   { "org_permissions": "{{user.org_permissions}}" }
-// ---------------------------------------------------------------------------
-function getOrgPermissions(identity: Record<string, unknown>): string[] {
-  const raw = identity["org_permissions"];
-  if (Array.isArray(raw)) return raw as string[];
-  if (typeof raw === "string") return raw.split(",").map((p) => p.trim());
-  return [];
-}
+import { internal } from "./_generated/api";
+import { getPermissions, getOrgId } from "./permissions";
 
 // ---------------------------------------------------------------------------
 // Query: list invoices for the caller's organisation.
@@ -30,23 +20,23 @@ export const listInvoices = query({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new ConvexError("Not authenticated");
+    if (!identity) return null;
 
-    const permissions = getOrgPermissions(
+    const permissions = getPermissions(
       identity as unknown as Record<string, unknown>,
     );
     if (!permissions.includes("org:invoices:read")) {
-      throw new ConvexError("Missing permission: org:invoices:read");
+      return null;
     }
 
-    const orgId = identity.orgId ?? (identity as any)["org_id"];
-    if (!orgId) throw new ConvexError("No active organisation");
+    const orgId = getOrgId(identity as unknown as Record<string, unknown>);
+    if (!orgId) return null;
 
     if (args.status) {
       return ctx.db
         .query("invoices")
         .withIndex("by_org_and_status", (q) =>
-          q.eq("orgId", orgId as string).eq("status", args.status!),
+          q.eq("orgId", orgId).eq("status", args.status!),
         )
         .order("desc")
         .collect();
@@ -54,7 +44,7 @@ export const listInvoices = query({
 
     return ctx.db
       .query("invoices")
-      .withIndex("by_org", (q) => q.eq("orgId", orgId as string))
+      .withIndex("by_org", (q) => q.eq("orgId", orgId))
       .order("desc")
       .collect();
   },
@@ -83,14 +73,14 @@ export const createInvoice = mutation({
     if (!identity) throw new ConvexError("Not authenticated");
 
     // ----- Permission check -----
-    const permissions = getOrgPermissions(
+    const permissions = getPermissions(
       identity as unknown as Record<string, unknown>,
     );
     if (!permissions.includes("org:invoices:write")) {
       throw new ConvexError("Missing permission: org:invoices:write");
     }
 
-    const orgId = identity.orgId ?? (identity as any)["org_id"];
+    const orgId = getOrgId(identity as unknown as Record<string, unknown>);
     if (!orgId) throw new ConvexError("No active organisation");
 
     // Ensure the customer belongs to the same org
@@ -99,10 +89,90 @@ export const createInvoice = mutation({
       throw new ConvexError("Customer not found in your organisation");
     }
 
-    return ctx.db.insert("invoices", {
+    const invoiceId = await ctx.db.insert("invoices", {
       ...args,
-      orgId: orgId as string,
+      orgId,
       createdBy: identity.subject,
     });
+
+    // Auto-send invoice email to the customer
+    await ctx.scheduler.runAfter(0, internal.emails.autoSendInvoiceEmail, {
+      invoiceId,
+      orgId,
+      sentBy: identity.subject,
+      tokenIdentifier: identity.tokenIdentifier,
+    });
+
+    return invoiceId;
+  },
+});
+
+// ---------------------------------------------------------------------------
+// Mutation: update an existing invoice.
+// Requires the org:invoices:write permission.
+// ---------------------------------------------------------------------------
+export const updateInvoice = mutation({
+  args: {
+    id: v.id("invoices"),
+    amount: v.optional(v.number()),
+    status: v.optional(v.union(
+      v.literal("draft"),
+      v.literal("pending"),
+      v.literal("paid"),
+      v.literal("overdue"),
+    )),
+    description: v.optional(v.string()),
+    dueDate: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const { id, ...patch } = args;
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError("Not authenticated");
+
+    const permissions = getPermissions(
+      identity as unknown as Record<string, unknown>,
+    );
+    if (!permissions.includes("org:invoices:write")) {
+      throw new ConvexError("Missing permission: org:invoices:write");
+    }
+
+    const orgId = getOrgId(identity as unknown as Record<string, unknown>);
+    if (!orgId) throw new ConvexError("No active organisation");
+
+    const existing = await ctx.db.get(id);
+    if (!existing || existing.orgId !== orgId) {
+      throw new ConvexError("Invoice not found in your organisation");
+    }
+
+    await ctx.db.patch(id, patch);
+  },
+});
+
+// ---------------------------------------------------------------------------
+// Mutation: delete an existing invoice.
+// Requires the org:invoices:write permission.
+// ---------------------------------------------------------------------------
+export const deleteInvoice = mutation({
+  args: { id: v.id("invoices") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError("Not authenticated");
+
+    const permissions = getPermissions(
+      identity as unknown as Record<string, unknown>,
+    );
+    if (!permissions.includes("org:invoices:write")) {
+      throw new ConvexError("Missing permission: org:invoices:write");
+    }
+
+    const orgId = getOrgId(identity as unknown as Record<string, unknown>);
+    if (!orgId) throw new ConvexError("No active organisation");
+
+    const existing = await ctx.db.get(args.id);
+    if (!existing || existing.orgId !== orgId) {
+      throw new ConvexError("Invoice not found in your organisation");
+    }
+
+    await ctx.db.delete(args.id);
   },
 });

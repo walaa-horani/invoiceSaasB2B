@@ -1,56 +1,70 @@
 import { auth } from "@clerk/nextjs/server";
-import InvoiceList from "./component/invoiceList";
 import { PricingTable } from "@clerk/nextjs";
+import Link from "next/link";
+import { ArrowRight, FileText, Users, Activity } from "lucide-react";
 
 export default async function Home() {
-  const { orgId, userId, orgRole, orgPermissions, has } = await auth()
-
-  const canRead = has({
-    permission: "org:invoices:read"
-  })
-  const canWrite = has({
-    permission: "org:invoices:write"
-  })
-
-  console.log("DEBUG:", { orgId, orgRole, orgPermissions, canRead, canWrite })
+  const { orgId, orgRole } = await auth();
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-black font-sans pb-20">
-      <main className="max-w-7xl mx-auto pt-10 px-4 sm:px-6 lg:px-8">
-        <InvoiceList />
-        <PricingTable for="organization" />
+    <div className="flex flex-col gap-10 max-w-6xl mx-auto">
+      <div className="space-y-2">
+        <h1 className="text-4xl font-bold tracking-tight text-white">Welcome to BalanceFlow</h1>
+        <p className="text-zinc-400 text-lg">Your high-end accounting and financial overview.</p>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="p-6 border border-zinc-800 bg-zinc-950/50 hover:bg-zinc-900/50 transition-colors rounded-xl flex flex-col gap-4">
+          <div className="p-3 bg-indigo-500/10 text-indigo-400 w-fit rounded-lg">
+            <FileText className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold mb-1 text-white">Invoices</h3>
+            <p className="text-zinc-400 text-sm mb-4">Manage and track your organization's billing activity.</p>
+            <Link href="/invoices" className="text-indigo-400 text-sm font-medium flex items-center gap-1 hover:text-indigo-300">
+              View Invoices <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
 
-        {/* Auth Debug Section - Subtle at the bottom */}
-        <div className="mt-20 p-6 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-white dark:bg-zinc-900 shadow-sm">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-4 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
-            Clerk Auth Context
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs font-mono">
-            <div className="space-y-1">
-              <span className="text-zinc-500 block">User ID</span>
-              <span className="text-zinc-900 dark:text-zinc-300 break-all">{userId || 'Not signed in'}</span>
-            </div>
-            <div className="space-y-1">
-              <span className="text-zinc-500 block">Organization ID</span>
-              <span className="text-zinc-900 dark:text-zinc-300 break-all">{orgId || 'No organization selected'}</span>
-            </div>
-            <div className="space-y-1">
-              <span className="text-zinc-500 block">Role / Permissions</span>
-              <span className="text-zinc-900 dark:text-zinc-300">
-                {orgRole || 'None'} • {canRead ? 'Can Read' : 'No Read'} • {canWrite ? 'Can Write' : 'No Write'}
-              </span>
-            </div>
-            <div className="space-y-1 col-span-full">
-              <span className="text-zinc-500 block">Raw orgPermissions</span>
-              <span className="text-zinc-900 dark:text-zinc-300 break-all">
-                {JSON.stringify(orgPermissions)}
-              </span>
+        <div className="p-6 border border-zinc-800 bg-zinc-950/50 hover:bg-zinc-900/50 transition-colors rounded-xl flex flex-col gap-4">
+          <div className="p-3 bg-emerald-500/10 text-emerald-400 w-fit rounded-lg">
+            <Users className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold mb-1 text-white">Customers</h3>
+            <p className="text-zinc-400 text-sm mb-4">View directory of active customers.</p>
+            <Link href="/customers" className="text-emerald-400 text-sm font-medium flex items-center gap-1 hover:text-emerald-300">
+              View Customers <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="p-6 border border-zinc-800 bg-zinc-950/50 hover:bg-zinc-900/50 transition-colors rounded-xl flex flex-col gap-4">
+          <div className="p-3 bg-amber-500/10 text-amber-400 w-fit rounded-lg">
+            <Activity className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold mb-1 text-white">Organization</h3>
+            <p className="text-zinc-400 text-sm mb-4">
+              Currently acting as <span className="text-white capitalize font-medium">{orgRole?.replace('org:', '') || 'Member'}</span>.
+            </p>
+            <div className="font-mono text-xs text-zinc-500 bg-zinc-900 p-2 rounded break-all">
+              {orgId || 'No Org ID'}
             </div>
           </div>
         </div>
-      </main>
+      </div>
+
+      <div className="mt-8 pt-8 border-t border-zinc-800">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-white mb-2">Subscription Plan</h2>
+          <p className="text-zinc-400">Manage your billing and subscription through Clerk.</p>
+        </div>
+        <div className="bg-white rounded-xl overflow-hidden shadow-sm">
+          <PricingTable for="organization" />
+        </div>
+      </div>
     </div>
   );
 }
-

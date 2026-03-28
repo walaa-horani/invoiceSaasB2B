@@ -1,26 +1,18 @@
-import { ConvexError } from "convex/values";
 import { query } from "./_generated/server";
-
-// Helper: extract Clerk org permissions from the JWT identity claims.
-function getOrgPermissions(identity: Record<string, unknown>): string[] {
-  const raw = identity["org_permissions"];
-  if (Array.isArray(raw)) return raw as string[];
-  if (typeof raw === "string") return raw.split(",").map((p) => p.trim());
-  return [];
-}
+import { getOrgId } from "./permissions";
 
 export const getCustomers = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new ConvexError("Not authenticated");
+    if (!identity) return null;
 
-    const orgId = identity.orgId ?? (identity as any)["org_id"];
-    if (!orgId) throw new ConvexError("No active organisation");
+    const orgId = getOrgId(identity as unknown as Record<string, unknown>);
+    if (!orgId) return null;
 
     return ctx.db
       .query("customers")
-      .withIndex("by_org", (q) => q.eq("orgId", orgId as string))
+      .withIndex("by_org", (q) => q.eq("orgId", orgId))
       .collect();
   },
 });
