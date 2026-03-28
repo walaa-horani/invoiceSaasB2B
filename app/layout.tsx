@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ClerkProvider, SignInButton, SignUpButton, Show, UserButton, OrganizationSwitcher } from "@clerk/nextjs";
+import { ConvexClientProvider } from "./ConvexClientProvider";
+import { UserSync } from "./components/UserSync";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -27,7 +30,26 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ClerkProvider>
+          <ConvexClientProvider>
+            <UserSync />
+            <header className="flex justify-end items-center p-4 gap-4 h-16 border-b">
+              <Show when="signed-out">
+                <SignInButton />
+                <SignUpButton />
+              </Show>
+              <Show when="signed-in">
+                <OrganizationSwitcher />
+                <UserButton />
+              </Show>
+            </header>
+            <main className="flex-1">
+              {children}
+            </main>
+          </ConvexClientProvider>
+        </ClerkProvider>
+      </body>
     </html>
   );
 }
